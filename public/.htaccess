@@ -33,11 +33,8 @@ RewriteRule ^.+ - [R=404,L]
 # Security headers (needs mod_headers; silently skipped if it is missing)
 # ---------------------------------------------------------------------------
 <IfModule mod_headers.c>
-    # HSTS: browsers refuse plain HTTP. Only sent over HTTPS. The value matches
-    # what the university's front end already sends (157680000 = 5 years), so a
-    # response carrying both is still consistent. No includeSubDomains/preload:
-    # the parent nycu.edu.tw zone isn't ours.
-    Header always set Strict-Transport-Security "max-age=157680000" env=HTTPS
+    # No Strict-Transport-Security here: the university's front end already sends
+    # it (max-age=157680000), and setting it again sent the header twice.
 
     Header always set X-Content-Type-Options "nosniff"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"

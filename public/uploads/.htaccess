@@ -1,0 +1,5 @@
+# Images uploaded from the admin. Nothing in here may ever run as code.
+<FilesMatch "\.(?i:php\d?|phtml|phar|shtml|cgi|pl|py)$">
+    Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes

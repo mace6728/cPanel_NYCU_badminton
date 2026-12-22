@@ -4,7 +4,6 @@
  *
  *   php bin/gallery.php check            list problems in config/albums.php (exit 1 if any)
  *   php bin/gallery.php thumbs [--dry]   create thumbnails for photos that have none
- *   php bin/gallery.php stubs  [--dry]   create the one-line page file of any new album
  *
  * `thumbs` needs PHP's GD extension. Run it on your own machine, then commit the
  * new thumbnails with the photos; the web server never generates anything.
@@ -14,13 +13,13 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-require __DIR__ . '/../src/Services/GalleryService.php';
+require __DIR__ . '/../app/bootstrap.php';
 
 const THUMB_WIDTH = 300;
 const THUMB_QUALITY = 82;
 
-$webRoot = __DIR__ . '/../public';
-$gallery = new GalleryService(require __DIR__ . '/../config/albums.php', $webRoot);
+$webRoot = WEB_ROOT;
+$gallery = gallery_service();
 $command = $argv[1] ?? '';
 $dry = in_array('--dry', $argv, true);
 
@@ -32,29 +31,6 @@ switch ($command) {
         }
         echo $problems === [] ? "OK: albums.php is consistent with the files on disk.\n" : count($problems) . " problem(s).\n";
         exit($problems === [] ? 0 : 1);
-
-    case 'stubs':
-        $slugs = array_merge(array_keys($gallery->categories()), array_keys($gallery->albums()));
-        $created = 0;
-        foreach ($slugs as $slug) {
-            $file = "$webRoot/gallery/$slug.php";
-            if (is_file($file)) {
-                continue;
-            }
-            echo ($dry ? 'would create ' : 'creating ') . "public/gallery/$slug.php\n";
-            if (!$dry) {
-                if (!is_dir(dirname($file))) {
-                    mkdir(dirname($file), 0755, true);
-                }
-                // gallery/<slug>.php sits (substr_count(slug, '/') + 2) levels below the repo's public/..
-                $up = str_repeat('../', substr_count($slug, '/') + 2);
-                file_put_contents($file, "<?php\n// Gallery page: everything on it comes from config/albums.php (see templates/gallery/page.php).\n"
-                    . "require __DIR__ . '/{$up}templates/gallery/page.php';\n");
-            }
-            $created++;
-        }
-        echo "$created page file(s) " . ($dry ? 'to create' : 'created') . ".\n";
-        break;
 
     case 'thumbs':
         if (!extension_loaded('gd')) {
@@ -91,7 +67,7 @@ switch ($command) {
         break;
 
     default:
-        fwrite(STDERR, "Usage: php bin/gallery.php check|thumbs|stubs [--dry]\n");
+        fwrite(STDERR, "Usage: php bin/gallery.php check|thumbs [--dry]\n");
         exit(2);
 }
 

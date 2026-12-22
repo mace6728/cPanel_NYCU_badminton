@@ -5,3 +5,7 @@ config/db.local.php
 /vendor/
 composer.phar
 .phpunit.result.cache
+*.pdf
+dev.sqlite
+/public/uploads/*
+!/public/uploads/.htaccess

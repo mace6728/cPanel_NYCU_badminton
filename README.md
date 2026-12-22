@@ -1,36 +1,123 @@
 # NYCU Badminton Website
 
-This project is a traditional PHP website deployed via cPanel. `public/` is the document root; `config/`, `src/`, and `templates/` sit outside it and are deployed to the cPanel account's home directory instead, so they're never web-reachable. Public pages and assets keep their existing paths under `public/` to avoid breaking existing URLs.
+The website of the NYCU badminton club (國立陽明交通大學羽球隊), https://badminton.club.nycu.edu.tw.
+Plain PHP 8 and MySQL on cPanel shared hosting: no framework, no build step, no JavaScript libraries.
 
-## Directory Layout
+## How it fits together
 
-- `config/`, `src/`, `templates/`: database config, the `ArticleService`/`Database` classes, and the shared head/navbar/footer partials. Not deployed to the web root — see Deployment Notes.
-- `database/`: `schema.sql` (fresh install) and `migrations/` (upgrade an existing database; read the header of each file before running). Not deployed.
-- `public/`: the document root. Public pages, PHP entry points, the 404 page, sitemap, and search-engine verification files all live here, at the same paths they've always had.
-  - `public/admin/`: site administration features.
-  - `public/api/`: API endpoints called from the browser.
-  - `public/css/`, `public/js/`, `public/fonts/`: frontend styles, JavaScript, and fonts.
-  - `public/img/`: site images, including the photos of every album (one folder per album).
-  - `public/gallery/`: one-line page files for the photo albums; see Photo Albums below.
-  - `public/404/`: assets and scripts for the custom error page.
-  - `public/tinymce/`: TinyMCE editor files bundled with the project.
-- `bin/`: command-line maintenance tools (`bin/gallery.php`). Not deployed.
-- `tests/legacy/`: old test and demo pages not referenced by the live site; outside `public/`, so not deployed to the web root at all.
-- `cgi-bin/`, `less/`, `mail/`: existing special-purpose or tooling directories, not deployed.
+```text
+app/                    PHP code; deployed next to public_html, never web-reachable
+  bootstrap.php         loaded first by every entry point
+  routes.php            every URL of the site -> the view that answers it
+  lib/                  helpers.php (render, e, asset…), router.php, db.php,
+                        ArticleService.php (news), GalleryService.php (albums),
+                        admin.php (admin checks, CSRF, image uploads)
+  views/                layout.php (frame of every page), partials/, pages/,
+                        news/, gallery/, errors/, admin/
+  data/                 page content kept as PHP arrays (menu, results, captains, roster…)
+config/                 db.php (+ db.local.php with the password), albums.php
+public/                 the web root (public_html on the server)
+  index.php             front controller: every page request goes through it
+  .htaccess             sends requests to index.php; HTTPS; security headers
+  css/site.css          the only stylesheet
+  js/site.js            the only script (menu, tabs, photo lightbox)
+  admin/                news admin (password-protected by .htaccess)
+  img/                  site images and the photo albums (one folder per album)
+  uploads/              images uploaded from the admin (never in git, never deleted by deploys)
+  tinymce/              the admin's text editor
+database/               schema.sql (fresh install) and migrations/ (run by hand)
+bin/                    command-line tools: gallery.php, dev-db.php
+tests/Unit/             PHPUnit tests
+```
 
-## Photo Albums
+A request for `/results/open` reaches `public/index.php` (via `.htaccess`), which looks the path up in
+`app/routes.php` and renders `app/views/pages/results-open.php` inside `app/views/layout.php`.
 
-Albums are driven by the folders on disk. `config/albums.php` lists the categories and albums (title, cover, folder); the photos are simply the image files in the album's folder, shown in natural filename order (`2.jpg` before `10.jpg`). Nothing lists individual photos, so a photo can't be forgotten or mistyped.
+## Common tasks
 
-- **Add photos to an album:** copy them into its folder under `public/img/`. Run `php bin/gallery.php thumbs` to create thumbnails for them (needs PHP's GD extension; run it on your own machine and commit the result). Photos without a thumbnail still work; the page loads the full image.
-- **Hide a photo:** add its file name to the album's `exclude` list in `config/albums.php` (an optional key; no album uses it right now). Without it, every image in the folder is shown, so delete the file or exclude it if it shouldn't be public.
-- **Add an album:** add an entry to its category in `config/albums.php`, then run `php bin/gallery.php stubs` to create its one-line page file. A whole new category also needs a card cover and a `gallery/<slug>.php` stub (same command).
-- **Check your work:** `php bin/gallery.php check`, or `vendor/bin/phpunit` (the registry test fails on a missing folder, cover or page file, a stale `exclude` name, or a page file with no registry entry).
+**Post news.** Use the admin at `/admin/` (it asks for the admin password). To put a photo in a post,
+click the image button in the editor toolbar and "瀏覽" to pick a file, or drag the photo into the
+text. It is saved to `public_html/uploads/<year>/<month>/` and shrunk to 1920px wide if larger.
+Never upload post images with cPanel's File Manager into `img/`: the next deploy deletes anything
+in `public_html` that isn't in git, except `uploads/`.
 
-Page files under `public/gallery/` are identical one-line stubs that load `templates/gallery/page.php`; which page to show comes from the file's own name, never from the request.
+**Update a results/roster/captains page.** The content is in `app/data/<page>.php` as a PHP array;
+each file says at the top how to add an entry. Photos go in the folder that file names, under
+`public/img/`.
 
-## Deployment Notes
+**Change text on a page.** Edit its view in `app/views/pages/`. `app/routes.php` says which view
+answers which URL.
 
-`.cpanel.yml` runs two kinds of rsync: `public/` mirrors (with `--delete`) to `/home/badadmin/public_html/`, the web root; `config/`, `src/`, and `templates/` copy (without `--delete`, so nothing else in the account's home directory is touched) to `/home/badadmin/` directly, as siblings of `public_html`. Every `require __DIR__ . '/../...'` path in `public/` assumes that sibling layout.
+**Add a page.** Create `app/views/pages/<name>.php` (copy `contact.php`), add its URL to
+`app/routes.php`, and if it belongs in the menu, to `app/data/nav.php`.
 
-**Database credentials** come from `config/db.local.php`, which is gitignored and excluded from the deploy rsync, so it survives deploys. On the server it must be at `/home/badadmin/config/db.local.php` (the account home, *not* inside `public_html`). Create it once by copying `config/db.local.php.example` and filling in the password. cPanel doesn't load `.env` files for PHP, so there is no `.env` support; real environment variables (`DB_PASSWORD`, `DB_SERVER`, `DB_NAME`, `DB_USER`) still take priority if your host provides them.
+**Photo albums.** `config/albums.php` lists categories and albums; an album shows every image
+file in its folder, in natural filename order (`2.jpg` before `10.jpg`). Album URLs are
+`/gallery/<category>/<album>`.
+- Add photos: copy them into the album's folder, then `php bin/gallery.php thumbs` (needs PHP's
+  GD extension; run locally and commit the thumbnails). Photos without a thumbnail still work.
+- Hide a photo: add its file name to the album's `exclude` list.
+- Add an album: add an entry to its category in `config/albums.php`.
+- Check: `php bin/gallery.php check`.
+
+## Page building blocks
+
+Views use only the classes in `public/css/site.css` (no inline `<style>` or `<script>`):
+
+| Class | Use |
+| --- | --- |
+| `.container`, `.narrow` | page width (1170px), text width (780px) |
+| `.grid` (+ `style="--min: 260px"`), `.grid-2` | card grids, two columns |
+| `.prose` | long text: paragraphs, lists, images |
+| `.card`, `.card-body` | white box with shadow |
+| `<details class="collapsible">` + `<span class="chevron">` | expand/collapse, no JS |
+| `.result-card` (`.female`, `.open`) + `.roster` | 比賽戰績 cards |
+| `.person` | photo card (captains, players) |
+| `.table`, `.table-wrap`, `.table.male`/`.female`, `.is-captain` | tables |
+| `.tabs` > `.tab-list` > `button[data-tab]` + `.tab-panel` | tabs (site.js) |
+| `.section-title`, `.button`, `.notice`, `.muted`, `.center`, `.right` | misc |
+
+A view sets `$title` (and optionally `$hero = ['image' => 'img/…', 'heading' => …]`) and prints its
+content. Escape text with `e()`; write file URLs with `asset('img/…')`, which also encodes Chinese
+file names.
+
+## Running locally
+
+Needs PHP 8.1+ with pdo_sqlite (and GD for thumbnails). Locally the site uses SQLite instead of MySQL:
+
+```bash
+composer install
+```
+
+```bash
+php bin/dev-db.php
+```
+
+```bash
+composer serve
+```
+
+Then open http://127.0.0.1:8000 (the admin is at /admin/, without a password locally).
+`composer serve` runs `DB_DSN=sqlite:$PWD/dev.sqlite php -S 127.0.0.1:8000 -t public public/index.php`.
+
+Tests: `composer test`.
+
+## Deployment
+
+cPanel's Git deployment runs `.cpanel.yml` on "Deploy HEAD Commit":
+
+- `public/` is mirrored to `/home/badadmin/public_html/` **with delete**: anything there that isn't
+  in git is removed, except `uploads/` and `.well-known/`.
+- `app/` is mirrored to `/home/badadmin/app/`, `config/` copied to `/home/badadmin/config/`
+  (both outside the web root).
+
+**Database password.** `config/db.local.php` holds it (copy `config/db.local.php.example`). It is
+gitignored and the deploy never touches it; on the server it must be at
+`/home/badadmin/config/db.local.php`. A `DB_PASSWORD` environment variable, if the host sets one,
+takes priority.
+
+**Database changes** are SQL files in `database/migrations/`, run by hand in phpMyAdmin (back up
+the `article` table first; each file explains itself).
+
+**Admin password.** `public/admin/.htaccess` points at the password file cPanel creates under
+"Directory Privacy". Don't remove it without another protection in place.

@@ -9,20 +9,19 @@
         "ext-pdo_mysql": "*",
         "ext-mbstring": "*"
     },
-    "autoload": {
-        "classmap": [
-            "src/"
-        ]
-    },
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/Unit/"
         }
     },
-    "config": {
-        "optimize-autoloader": true
-    },
     "require-dev": {
         "phpunit/phpunit": "^13.4"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "serve": "DB_DSN=sqlite:$PWD/dev.sqlite php -S 127.0.0.1:8000 -t public public/index.php"
+    },
+    "config": {
+        "process-timeout": 0
     }
 }

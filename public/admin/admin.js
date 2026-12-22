@@ -46,15 +46,46 @@
         var dirty = false;
         var submitting = false;
 
+        // Send an image to upload.php; calls done(url) or fail(message).
+        var csrf = document.querySelector('meta[name="csrf-token"]').content;
+        var upload = function (file, name, done, fail) {
+            var data = new FormData();
+            data.append('csrf', csrf);
+            data.append('file', file, name);
+            fetch('upload.php', { method: 'POST', body: data, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (json) { json.location ? done(json.location) : fail(json.error || '上傳失敗'); })
+                .catch(function () { fail('上傳失敗，請檢查網路後再試一次'); });
+        };
+
         tinymce.init({
             selector: '#content',
             language: 'zh_TW',
             language_url: '../tinymce/js/tinymce/langs/zh_TW.js',
             height: 460,
-            plugins: 'link lists image table code paste autolink fullscreen charmap',
-            toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image table | code fullscreen',
+            plugins: 'link lists image table code paste autolink fullscreen charmap media',
+            toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media table | code fullscreen',
             relative_urls: false,
             convert_urls: false,
+            image_dimensions: false,
+            // Images pasted or dragged into the text are uploaded too.
+            paste_data_images: true,
+            images_upload_handler: function (blobInfo, success, failure) {
+                upload(blobInfo.blob(), blobInfo.filename(), success, failure);
+            },
+            // The "browse" button in the image dialog: pick a photo, upload it, fill in its URL.
+            file_picker_types: 'image',
+            file_picker_callback: function (callback) {
+                var input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+                input.onchange = function () {
+                    var file = input.files[0];
+                    if (!file) return;
+                    upload(file, file.name, function (url) { callback(url, { alt: '' }); }, function (msg) { alert(msg); });
+                };
+                input.click();
+            },
             setup: function (editor) {
                 editor.on('change keyup', function () { dirty = true; });
             }

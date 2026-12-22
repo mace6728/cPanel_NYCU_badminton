@@ -4,8 +4,6 @@ namespace Tests;
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../src/Services/GalleryService.php';
-
 final class GalleryServiceTest extends TestCase
 {
     private string $root;
@@ -13,9 +11,7 @@ final class GalleryServiceTest extends TestCase
     protected function setUp(): void
     {
         $this->root = sys_get_temp_dir() . '/gallery_test_' . bin2hex(random_bytes(4));
-        mkdir($this->root . '/gallery/cup', 0777, true);
-        mkdir($this->root . '/css');
-        file_put_contents($this->root . '/css/sortGallery.min.css', '');
+        mkdir($this->root, 0777, true);
     }
 
     protected function tearDown(): void
@@ -48,8 +44,8 @@ final class GalleryServiceTest extends TestCase
     private function gallery(array $album = [], array $category = []): \GalleryService
     {
         return new \GalleryService(['categories' => ['cup' => $category + [
-            'title' => '盃', 'cover' => 'img/cover.jpg', 'css' => 'sortGallery.min.css',
-            'albums' => ['cup/2018' => $album + ['title' => '2018', 'cover' => 'img/cover.jpg', 'dir' => 'img/a']],
+            'title' => '盃', 'cover' => 'img/cover.jpg',
+            'albums' => ['2018' => $album + ['title' => '2018', 'cover' => 'img/cover.jpg', 'dir' => 'img/a']],
         ]]], $this->root);
     }
 
@@ -126,39 +122,12 @@ final class GalleryServiceTest extends TestCase
         $this->assertSame('cup', $album['category']);
     }
 
-    public function testUrlPathEncodesEachSegment(): void
-    {
-        $this->assertSame('img/2017%20%2869%29.JPG', \GalleryService::urlPath('img/2017 (69).JPG'));
-        $this->assertSame('img/%E7%9B%83/a.jpg', \GalleryService::urlPath('img/盃/a.jpg'));
-    }
 
-    public function testSlugForScript(): void
-    {
-        $this->touch('gallery.php', 'gallery/cup.php', 'gallery/cup/2018.php', 'index.php', 'gallery/readme.txt');
-        $g = $this->gallery();
 
-        $this->assertSame('', $g->slugForScript("$this->root/gallery.php"));
-        $this->assertSame('cup', $g->slugForScript("$this->root/gallery/cup.php"));
-        $this->assertSame('cup/2018', $g->slugForScript("$this->root/gallery/cup/2018.php"));
-        $this->assertNull($g->slugForScript("$this->root/index.php"));
-        $this->assertNull($g->slugForScript("$this->root/gallery/readme.txt"));
-        $this->assertNull($g->slugForScript('/etc/passwd'));
-    }
-
-    public function testFindWebRootWalksUpFromAnyGalleryScript(): void
-    {
-        $this->touch('gallery.php', 'gallery/cup.php', 'gallery/cup/2018.php');
-        $root = realpath($this->root);
-
-        $this->assertSame($root, \GalleryService::findWebRoot("$this->root/gallery.php"));
-        $this->assertSame($root, \GalleryService::findWebRoot("$this->root/gallery/cup.php"));
-        $this->assertSame($root, \GalleryService::findWebRoot("$this->root/gallery/cup/2018.php"));
-        $this->assertNull(\GalleryService::findWebRoot(sys_get_temp_dir() . '/nowhere/x.php'));
-    }
 
     private function healthy(): \GalleryService
     {
-        $this->touch('img/cover.jpg', 'img/a/1.jpg', 'gallery/cup.php', 'gallery/cup/2018.php');
+        $this->touch('img/cover.jpg', 'img/a/1.jpg');
 
         return $this->gallery();
     }
@@ -177,8 +146,7 @@ final class GalleryServiceTest extends TestCase
             'stale exclude'       => [['exclude' => ['gone.jpg']], [], "'exclude' names a file"],
             'stale order'         => [['order' => ['gone.jpg']], [], "'order' names a file"],
             'empty title'         => [['title' => ''], [], 'has no title'],
-            'missing stylesheet'  => [[], ['css' => 'nope.css'], 'stylesheet not found'],
-            'missing category pg' => [[], ['cover' => 'img/nope.jpg'], "category 'cup': cover not found"],
+            'missing cat. cover'  => [[], ['cover' => 'img/nope.jpg'], "category 'cup': cover not found"],
         ];
 
         foreach ($broken as $label => [$album, $category, $expected]) {
@@ -187,16 +155,11 @@ final class GalleryServiceTest extends TestCase
         }
     }
 
-    public function testProblemsReportsAnAlbumWithNoPhotosAndMissingOrStrayPages(): void
+    public function testProblemsReportsAnAlbumWithNoPhotos(): void
     {
         $this->healthy();
         unlink("$this->root/img/a/1.jpg");
-        $this->assertStringContainsString('shows no photos', implode("\n", $this->gallery()->problems()));
 
-        $this->touch('img/a/1.jpg', 'gallery/cup/stray.php');
-        unlink("$this->root/gallery/cup/2018.php");
-        $problems = implode("\n", $this->gallery()->problems());
-        $this->assertStringContainsString('page file not found: gallery/cup/2018.php', $problems);
-        $this->assertStringContainsString('gallery/cup/stray.php has no entry', $problems);
+        $this->assertStringContainsString('shows no photos', implode("\n", $this->gallery()->problems()));
     }
 }

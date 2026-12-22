@@ -1,11 +1,10 @@
 <?php
-// Copy to config/db.local.php on the server and fill in the real password.
-// db.local.php is gitignored and excluded from the deploy rsync, so it
-// survives deploys. On cPanel it belongs at /home/badadmin/config/db.local.php
-// (NOT inside public_html).
-//
-// Only $dbPassword is required; set the others to override the defaults in db.php.
-$dbPassword = 'replace-with-rotated-password';
+// Copy to config/db.local.php and fill in. That file is gitignored and the
+// deploy skips it, so it survives deploys. On the server it belongs at
+// /home/badadmin/config/db.local.php (NOT inside public_html).
+
+// Server: only the password is required; the others override config/db.php's defaults.
+$dbPassword = 'replace-with-the-real-password';
 // $dbServer = 'localhost';
 // $dbName   = 'badadmin_users';
 // $dbUser   = 'badadmin_admin';

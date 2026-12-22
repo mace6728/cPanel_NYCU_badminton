@@ -4,8 +4,6 @@ namespace Tests;
 
 use PHPUnit\Framework\TestCase;
 
-require_once __DIR__ . '/../../src/Helpers/html.php';
-
 final class HtmlHelpersTest extends TestCase
 {
     public function testAddsRelToBlankLink(): void

@@ -1,0 +1,75 @@
+<?php
+/**
+ * Team captains by academic year (隊長介紹), one list per team.
+ *
+ * Each team has a tab label, the image folder of its captain photos, and
+ * people in display order: ['year' => '114', 'dept' => '電物', 'name' => '林昊翰',
+ * 'photo' => '114林昊翰.jpg']. 'photo' is a file in the team's folder; leave it
+ * out to show the placeholder people.png. Add a new captain at the end of the list.
+ */
+return [
+    'male' => [
+        'label'  => '男羽隊長',
+        'folder' => 'img/男羽歷屆隊長照片',
+        'people' => [
+            ['year' => '84', 'dept' => '電信', 'name' => '關華凌', 'photo' => '86關華凌.jpg'],
+            ['year' => '85', 'dept' => '材料', 'name' => '陳志壕'],
+            ['year' => '86', 'dept' => '土木', 'name' => '陳維勇'],
+            ['year' => '87', 'dept' => '管科', 'name' => '許志瑋', 'photo' => '89許智瑋.jpg'],
+            ['year' => '88', 'dept' => '材料', 'name' => '何克彬'],
+            ['year' => '89', 'dept' => '管科', 'name' => '曾鼎翔'],
+            ['year' => '90', 'dept' => '資工', 'name' => '陳威碩', 'photo' => '92陳威碩.jpg'],
+            ['year' => '91', 'dept' => '資工', 'name' => '黃勁霖', 'photo' => '93黃勁霖.jpg'],
+            ['year' => '92', 'dept' => '電信', 'name' => '黃為崧'],
+            ['year' => '93', 'dept' => '電控', 'name' => '謝一弘', 'photo' => '95謝一弘.jpg'],
+            ['year' => '94', 'dept' => '管科', 'name' => '陳奕全', 'photo' => '96陳奕全.jpg'],
+            ['year' => '95', 'dept' => '機械', 'name' => '李柏毅', 'photo' => '97李柏毅.jpg'],
+            ['year' => '96', 'dept' => '', 'name' => '葉哲維'],
+            ['year' => '97', 'dept' => '機械', 'name' => '蘇致豪', 'photo' => '99蘇致豪.jpg'],
+            ['year' => '98', 'dept' => '工工', 'name' => '廖鍵文', 'photo' => '98廖鍵文.jpg'],
+            ['year' => '99', 'dept' => '機械', 'name' => '蘇致豪', 'photo' => '99蘇致豪.jpg'],
+            ['year' => '100', 'dept' => '材料', 'name' => '廖晨宏', 'photo' => '100廖晨宏.jpg'],
+            ['year' => '101', 'dept' => '電機', 'name' => '陳立遠', 'photo' => '101陳立遠.jpg'],
+            ['year' => '102', 'dept' => '工工', 'name' => '高源懋', 'photo' => '102高源懋.jpg'],
+            ['year' => '103', 'dept' => '工工', 'name' => '鍾松翰', 'photo' => '103鐘松翰.jpg'],
+            ['year' => '104', 'dept' => '機械', 'name' => '郭彧辰', 'photo' => '104郭彧辰.jpg'],
+            ['year' => '106', 'dept' => '土木', 'name' => '林又', 'photo' => '106m.jpg'],
+            ['year' => '107', 'dept' => '土木', 'name' => '吳竹銘', 'photo' => '107吳竹銘.png'],
+            ['year' => '108', 'dept' => '運管', 'name' => '林乙宙', 'photo' => '108林乙宙.png'],
+            ['year' => '109', 'dept' => '資財', 'name' => '孫晨淯', 'photo' => '109孫晨淯.jpg'],
+            ['year' => '109', 'dept' => '光電', 'name' => '陳均佳', 'photo' => '109陳均佳.jpg'],
+            ['year' => '110', 'dept' => '應數', 'name' => '高忻緯', 'photo' => '110高忻緯.jpg'],
+            ['year' => '111', 'dept' => '電機碩', 'name' => '梁又壬', 'photo' => '111梁又壬.jpg'],
+            ['year' => '112/113', 'dept' => '工工', 'name' => '張軒齊', 'photo' => '112張軒齊.jpg'],
+            ['year' => '114', 'dept' => '電物', 'name' => '林昊翰', 'photo' => '114林昊翰.jpg'],
+        ],
+    ],
+    'female' => [
+        'label'  => '女羽隊長',
+        'folder' => 'img/女羽歷屆隊長照片',
+        'people' => [
+            ['year' => '93', 'dept' => '電控', 'name' => '吳盈潔'],
+            ['year' => '94', 'dept' => '工工', 'name' => '朱馨吟'],
+            ['year' => '95', 'dept' => '資工', 'name' => '洪菽鴻'],
+            ['year' => '96', 'dept' => '應化', 'name' => '童思頻'],
+            ['year' => '97', 'dept' => '傳科', 'name' => '盧沛樺'],
+            ['year' => '98', 'dept' => '管科', 'name' => '黃郁淳'],
+            ['year' => '99', 'dept' => '傳科', 'name' => '彭婉婷', 'photo' => '99彭婉婷.jpg'],
+            ['year' => '100', 'dept' => '資工', 'name' => '黃小紅', 'photo' => '100黃小紅.jpg'],
+            ['year' => '101', 'dept' => '工工', 'name' => '蘇致萱', 'photo' => '101蘇致萱.jpg'],
+            ['year' => '102', 'dept' => '人社', 'name' => '陳祐如', 'photo' => '102陳祐如.jpg'],
+            ['year' => '102/103', 'dept' => '電機', 'name' => '余芊樺', 'photo' => '102103余芊樺.jpg'],
+            ['year' => '104', 'dept' => '電機', 'name' => '劉黛蓉', 'photo' => '104劉黛蓉.jpg'],
+            ['year' => '105', 'dept' => '資財', 'name' => '于萱', 'photo' => '105f.jpg'],
+            ['year' => '106', 'dept' => '工工', 'name' => '許玟琪', 'photo' => '106f.png'],
+            ['year' => '107', 'dept' => '運管', 'name' => '許家寧', 'photo' => '107f.jpg'],
+            ['year' => '108', 'dept' => '人社', 'name' => '何炘澄', 'photo' => '108f.png'],
+            ['year' => '109', 'dept' => '電工', 'name' => '蔡彣昕', 'photo' => '109蔡彣昕.jpg'],
+            ['year' => '110', 'dept' => '運管', 'name' => '吳亮儀', 'photo' => '110吳亮儀.jpg'],
+            ['year' => '111', 'dept' => '人社', 'name' => '李文瑜'],
+            ['year' => '112', 'dept' => '生科', 'name' => '林若珩', 'photo' => '112林若珩.jpg'],
+            ['year' => '113', 'dept' => '傳科', 'name' => '黃嘉欣', 'photo' => '113黃嘉欣.jpg'],
+            ['year' => '114', 'dept' => '運管', 'name' => '楊絜米', 'photo' => '114楊絜米.jpg'],
+        ],
+    ],
+];

@@ -2,6 +2,9 @@ AuthType Basic
 AuthName "admin"
 AuthUserFile "/home/badadmin/.htpasswds/public_html/admin/passwd"
 require valid-user
+# Apache's own 401 page. Otherwise the error page goes through the site's front
+# controller, which answers 404, and browsers never show the login box.
+ErrorDocument 401 default
 
 # The admin loads no inline scripts and nothing from third parties, so it gets
 # a stricter policy than the public pages (overrides the one in ../.htaccess).

@@ -18,6 +18,8 @@ $description ??= "國立陽明交通大學羽球隊（交大羽球隊）官方�
     <meta property="og:description" content="<?= e($description) ?>">
     <meta property="og:image" content="<?= e(SITE_URL . asset($hero['image'])) ?>">
     <link rel="icon" href="<?= e(asset('img/badIcon.png')) ?>">
+    <?php // The hero photo is a CSS background, which browsers find late; it is usually the largest thing on screen. ?>
+    <link rel="preload" as="image" href="<?= e(asset($hero['image'])) ?>" fetchpriority="high">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap">

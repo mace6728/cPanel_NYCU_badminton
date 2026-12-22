@@ -54,4 +54,10 @@ final class HtmlHelpersTest extends TestCase
     {
         $this->assertSame('沒有連結的內文', harden_external_links('沒有連結的內文'));
     }
+
+    public function testPostImagesLoadLazily(): void
+    {
+        $this->assertSame('<p><img loading="lazy" src="/a.jpg" /><img loading="lazy" src=b.jpg></p>', post_html('<p><img src="/a.jpg" /><IMG src=b.jpg></p>'));
+        $this->assertSame('<img loading="eager" src="/a.jpg">', post_html('<img loading="eager" src="/a.jpg">'));
+    }
 }

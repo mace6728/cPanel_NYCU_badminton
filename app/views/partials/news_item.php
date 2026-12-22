@@ -10,7 +10,7 @@
                     <?= e($row['heading']) ?><span class="chevron"></span>
                 </summary>
                 <div class="news-body prose">
-                    <?= harden_external_links($row['content']) ?>
+                    <?= post_html($row['content']) ?>
                     <p class="news-link"><a href="/news/<?= (int) $row['id'] ?>">單獨開啟這篇</a></p>
                 </div>
             </details>

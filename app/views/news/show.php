@@ -15,7 +15,7 @@ $hero = ['heading' => '最新消息'];
                 <h1><?= e($row['heading']) ?></h1>
             </header>
             <div class="prose">
-                <?= harden_external_links($row['content']) ?>
+                <?= post_html($row['content']) ?>
             </div>
             <p><a href="/news">← 所有消息</a></p>
         </article>

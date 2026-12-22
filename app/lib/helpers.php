@@ -83,6 +83,18 @@ function gallery_service(): GalleryService
 }
 
 /**
+ * Prepares stored post HTML for output: safe external links, and images that
+ * only download when they come into view (posts are collapsed on the home and
+ * news pages, so their photos would otherwise slow down the page header).
+ */
+function post_html(string $html): string
+{
+    $html = preg_replace('/<img\b(?![^>]*\bloading=)/i', '<img loading="lazy"', $html);
+
+    return harden_external_links($html);
+}
+
+/**
  * Article HTML is written by the admin in TinyMCE and printed as-is. This only
  * adds rel="noopener noreferrer" to every target="_blank" link, which stops the
  * opened page from controlling this tab.

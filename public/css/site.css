@@ -406,3 +406,4 @@ hr { border: 0; border-top: 1px solid #eee; margin: 30px 0; }
 }
 .site-footer .social:hover { background: var(--link); }
 .site-footer p { margin: 15px 0 0; font-size: 14px; color: var(--muted); }
+.site-footer p a { color: inherit; }

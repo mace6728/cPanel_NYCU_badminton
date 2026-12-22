@@ -47,7 +47,7 @@ $description ??= "國立陽明交通大學羽球隊（交大羽球隊）官方�
         <a class="social" href="https://www.facebook.com/p/%E4%BA%A4%E9%80%9A%E5%A4%A7%E5%AD%B8%E7%BE%BD%E7%90%83%E9%9A%8A-NCTU_Badminton-100054456520532/" aria-label="Facebook">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.5 1.6-1.5h1.7V4.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.4H7.6V14h2.8v8h3.1z"/></svg>
         </a>
-        <p>NYCU Badminton <?= date('Y') ?></p>
+        <p>NYCU Badminton <?= date('Y') ?> · <a href="/admin/">管理後台</a></p>
     </footer>
 
     <script src="<?= e(asset('js/site.js')) ?>" defer></script>

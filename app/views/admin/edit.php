@@ -4,7 +4,7 @@
         <a class="btn" href="./">← 返回列表</a>
     </div>
 
-    <form method="post" class="card editor" id="editor-form">
+    <form method="post" class="card editor" id="editor-form" data-editor="<?= e(asset('tinymce/js/tinymce/editor.bundle.js')) ?>">
         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
         <input type="hidden" name="action" value="save">
         <input type="hidden" name="id" value="<?= (int) $article['id'] ?>">
@@ -35,6 +35,7 @@
         <div class="field">
             <label for="content">內文</label>
             <p class="hint">插入圖片：按工具列的圖片按鈕，再按「瀏覽」選擇電腦上的照片，或直接把照片拖進內文。照片會存到網站的 uploads 資料夾。</p>
+            <p class="hint" id="editor-failed" hidden>編輯器載入失敗，請重新整理頁面再試一次。</p>
             <textarea id="content" name="content" rows="16"><?= e($article['content']) ?></textarea>
         </div>
 

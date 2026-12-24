@@ -114,6 +114,12 @@ A deploy **never deletes files** on the server; it only adds and updates them. S
 file from git, also delete it on the server with cPanel's File Manager. This matters most for `.php`
 files under `public/`, which would otherwise keep running.
 
+**Admin editor.** TinyMCE, loaded by `public/admin/admin.js` as one file
+(`public/tinymce/js/tinymce/editor.bundle.js`; its first lines say how to add a plugin). One file with
+retries, because the school's proxy randomly answers requests with "421 Misdirected Request", and one
+missing plugin stops the editor from appearing. After changing anything here, open `/admin/?new` in a
+browser and check that the text box shows; the unit tests don't cover it.
+
 **Database password.** `config/db.local.php` holds it (copy `config/db.local.php.example`). It is
 gitignored and the deploy never touches it; on the server it must be at
 `/home/badadmin/config/db.local.php`. A `DB_PASSWORD` environment variable, if the host sets one,

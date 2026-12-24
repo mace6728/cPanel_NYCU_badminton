@@ -14,4 +14,5 @@ Read README.md first: it explains the layout, the common tasks and the CSS build
 - Database changes: add a SQL file to `database/migrations/` with a header explaining it; also
   update `database/schema.sql` and `create_sqlite_schema()` in `app/lib/db.php`.
 - Before finishing: `composer test` and `php bin/gallery.php check`; for page changes, run
-  `composer serve` and look at the page.
+  `composer serve` and look at the page. For admin changes, also open `/admin/?new` in a browser and
+  try writing a post with a photo.

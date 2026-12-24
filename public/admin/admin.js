@@ -42,9 +42,17 @@
 
     // Editor view.
     var form = document.getElementById('editor-form');
-    if (form && window.tinymce) {
+    if (form) {
         var dirty = false;
         var submitting = false;
+
+        // The school's proxy answers some requests with "421" before they reach the site
+        // (see README, "Admin editor"). Nothing was processed then, so asking again is safe.
+        var fetchRetry = function (url, options, tries) {
+            return fetch(url, options).then(function (r) {
+                return r.status === 421 && tries > 1 ? fetchRetry(url, options, tries - 1) : r;
+            });
+        };
 
         // Send an image to upload.php; calls done(url) or fail(message).
         var csrf = document.querySelector('meta[name="csrf-token"]').content;
@@ -52,16 +60,17 @@
             var data = new FormData();
             data.append('csrf', csrf);
             data.append('file', file, name);
-            fetch('upload.php', { method: 'POST', body: data, credentials: 'same-origin' })
+            fetchRetry('upload.php', { method: 'POST', body: data, credentials: 'same-origin' }, 5)
                 .then(function (r) { return r.json(); })
                 .then(function (json) { json.location ? done(json.location) : fail(json.error || '上傳失敗'); })
                 .catch(function () { fail('上傳失敗，請檢查網路後再試一次'); });
         };
 
-        tinymce.init({
+        var editorOptions = {
             selector: '#content',
             language: 'zh_TW',
-            language_url: '../tinymce/js/tinymce/langs/zh_TW.js',
+            skin: false, // loaded below, with retries
+            content_css: '/tinymce/js/tinymce/skins/lightgray/content.min.css',
             height: 460,
             plugins: 'link lists image table code paste autolink fullscreen charmap media',
             toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media table | code fullscreen',
@@ -89,12 +98,29 @@
             setup: function (editor) {
                 editor.on('change keyup', function () { dirty = true; });
             }
-        });
+        };
+
+        // Add a <script> or <link> to the page, trying a few times.
+        var load = function (tag, url, tries, done, fail) {
+            var el = document.createElement(tag);
+            if (tag === 'link') el.rel = 'stylesheet';
+            el[tag === 'link' ? 'href' : 'src'] = url + (url.indexOf('?') < 0 ? '?' : '&') + 'try=' + tries;
+            el.onload = done;
+            el.onerror = function () { tries > 1 ? load(tag, url, tries - 1, done, fail) : fail(); };
+            document.head.appendChild(el);
+        };
+
+        // Until the editor is ready, the plain text box stays usable.
+        window.tinyMCEPreInit = { base: '/tinymce/js/tinymce', suffix: '.min' };
+        var failed = function () { document.getElementById('editor-failed').hidden = false; };
+        load('link', '/tinymce/js/tinymce/skins/lightgray/skin.min.css', 5, function () {
+            load('script', form.dataset.editor, 5, function () { tinymce.init(editorOptions); }, failed);
+        }, failed);
 
         form.addEventListener('input', function () { dirty = true; });
         form.addEventListener('submit', function () {
             submitting = true;
-            tinymce.triggerSave();
+            if (window.tinymce) tinymce.triggerSave();
         });
         window.addEventListener('beforeunload', function (e) {
             if (dirty && !submitting) {

@@ -24,9 +24,6 @@
 <?php require __DIR__ . "/$page.php"; ?>
 </main>
 
-<?php if ($page === 'edit'): ?>
-<script src="<?= e(asset('tinymce/js/tinymce/tinymce.min.js')) ?>"></script>
-<?php endif; ?>
 <script src="<?= e(asset('admin/admin.js')) ?>"></script>
 </body>
 </html>

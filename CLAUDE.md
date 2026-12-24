@@ -9,8 +9,8 @@ Read README.md first: it explains the layout, the common tasks and the CSS build
   there, not markup in the views.
 - Views use only classes from `public/css/site.css`; no inline `<style>`/`<script>` (the CSP in
   `public/.htaccess` blocks inline scripts). Escape with `e()`, link files with `asset()`.
-- Never put files only on the server: deploys delete everything in `public_html` that isn't in git,
-  except `uploads/` (admin image uploads).
+- Deploys must never delete files on the server: no `--delete` in `.cpanel.yml` (it once wiped post
+  photos). When you remove a file from git, tell the user to delete it on the server too.
 - Database changes: add a SQL file to `database/migrations/` with a header explaining it; also
   update `database/schema.sql` and `create_sqlite_schema()` in `app/lib/db.php`.
 - Before finishing: `composer test` and `php bin/gallery.php check`; for page changes, run

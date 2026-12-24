@@ -1,14 +1,14 @@
 # cPanel "Deploy HEAD Commit". public/ is the web root (public_html); app/ and
 # config/ go next to it in the account home, where the web can't reach them.
 #
-# public/: mirrored with --delete, so anything in public_html that isn't in the
-#   repository is removed, EXCEPT uploads/ (admin image uploads; only its
-#   .htaccess comes from the repository) and .well-known (cPanel's).
+# Files are only added or updated, never deleted: don't add --delete here. It once
+#   wiped post photos that existed only on the server. A file removed from the
+#   repository therefore stays on the server until someone deletes it there.
 # config/: db.local.php (the password) is never touched.
 deployment:
   tasks:
     - export DEPLOYPATH=/home/badadmin/public_html/
     - export APPPATH=/home/badadmin/
-    - /usr/bin/rsync -rt --delete --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r --exclude='/.well-known' --include='/uploads/' --include='/uploads/.htaccess' --exclude='/uploads/*' public/ $DEPLOYPATH
-    - /usr/bin/rsync -rt --delete --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r app/ ${APPPATH}app/
+    - /usr/bin/rsync -rt --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r public/ $DEPLOYPATH
+    - /usr/bin/rsync -rt --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r app/ ${APPPATH}app/
     - /usr/bin/rsync -rt --chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r --exclude='db.local.php' config/ ${APPPATH}config/

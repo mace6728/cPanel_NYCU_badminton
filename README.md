@@ -23,7 +23,7 @@ public/                 the web root (public_html on the server)
   js/site.js            the only script (menu, tabs, photo lightbox)
   admin/                news admin (password-protected by .htaccess)
   img/                  site images and the photo albums (one folder per album)
-  uploads/              images uploaded from the admin (never in git, never deleted by deploys)
+  uploads/              images uploaded from the admin (never in git, so back them up)
   tinymce/              the admin's text editor
 database/               schema.sql (fresh install) and migrations/ (run by hand)
 bin/                    command-line tools: gallery.php, dev-db.php
@@ -38,8 +38,8 @@ A request for `/results/open` reaches `public/index.php` (via `.htaccess`), whic
 **Post news.** Use the admin at `/admin/` (it asks for the admin password). To put a photo in a post,
 click the image button in the editor toolbar and "瀏覽" to pick a file, or drag the photo into the
 text. It is saved to `public_html/uploads/<year>/<month>/` and shrunk to 1920px wide if larger.
-Never upload post images with cPanel's File Manager into `img/`: the next deploy deletes anything
-in `public_html` that isn't in git, except `uploads/`.
+Use this rather than cPanel's File Manager: a file put into `img/` by hand is overwritten if git has
+one with the same name.
 
 **Update a results/roster/captains page.** The content is in `app/data/<page>.php` as a PHP array;
 each file says at the top how to add an entry. Photos go in the folder that file names, under
@@ -106,10 +106,13 @@ Tests: `composer test`.
 
 cPanel's Git deployment runs `.cpanel.yml` on "Deploy HEAD Commit":
 
-- `public/` is mirrored to `/home/badadmin/public_html/` **with delete**: anything there that isn't
-  in git is removed, except `uploads/` and `.well-known/`.
-- `app/` is mirrored to `/home/badadmin/app/`, `config/` copied to `/home/badadmin/config/`
-  (both outside the web root).
+- `public/` is copied to `/home/badadmin/public_html/`.
+- `app/` is copied to `/home/badadmin/app/`, `config/` to `/home/badadmin/config/` (both outside the
+  web root).
+
+A deploy **never deletes files** on the server; it only adds and updates them. So when you remove a
+file from git, also delete it on the server with cPanel's File Manager. This matters most for `.php`
+files under `public/`, which would otherwise keep running.
 
 **Database password.** `config/db.local.php` holds it (copy `config/db.local.php.example`). It is
 gitignored and the deploy never touches it; on the server it must be at

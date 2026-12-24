@@ -9,7 +9,7 @@
  * needs the CSRF token from the session, so another site can't post here.
  */
 
-const UPLOAD_DIR = 'uploads';                    // under the web root; the deploy never deletes it
+const UPLOAD_DIR = 'uploads';                    // under the web root; not in git
 const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 const UPLOAD_MAX_WIDTH = 1920;                    // wider photos are scaled down
 const UPLOAD_TYPES = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];

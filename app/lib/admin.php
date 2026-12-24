@@ -10,8 +10,7 @@
  */
 
 const UPLOAD_DIR = 'uploads';                    // under the web root; not in git
-const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
-const UPLOAD_MAX_WIDTH = 1920;                    // wider photos are scaled down
+const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;        // public/.user.ini has the same limit
 const UPLOAD_TYPES = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
 
 function admin_session(): void
@@ -39,6 +38,15 @@ function csrf_valid(?string $token): bool
     admin_session();
 
     return is_string($token) && isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
+}
+
+/** Answer a request from admin.js with JSON and stop. */
+function send_json(array $data, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode((object) $data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
 }
 
 function flash(string $type, string $message): void
@@ -95,10 +103,14 @@ function validate_article(array $post, array $categoryIds): array
 /**
  * Save an uploaded image under uploads/<year>/<month>/ with a random name and
  * return its URL path. Only real JPEG/PNG/GIF/WebP images are accepted; the
- * file's own name and type claims are ignored.
+ * file's own name and type claims are ignored. Big photos were already scaled
+ * down in the browser (admin.js).
  */
 function save_upload(array $file, string $webRoot): string
 {
+    if (($file['error'] ?? null) === UPLOAD_ERR_INI_SIZE) {
+        throw new RuntimeException('圖片不能超過 10 MB');
+    }
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
         throw new RuntimeException('上傳失敗，請再試一次');
     }
@@ -116,8 +128,7 @@ function save_upload(array $file, string $webRoot): string
     }
     $path = $dir . '/' . bin2hex(random_bytes(8)) . '.' . UPLOAD_TYPES[$info[2]];
 
-    if (!shrink_image($file['tmp_name'], "$webRoot/$path", $info)
-        && !move_uploaded_file($file['tmp_name'], "$webRoot/$path")) {
+    if (!move_uploaded_file($file['tmp_name'], "$webRoot/$path")) {
         throw new RuntimeException('無法儲存圖片');
     }
 
@@ -125,26 +136,22 @@ function save_upload(array $file, string $webRoot): string
 }
 
 /**
- * Write a JPEG/PNG/WebP wider than UPLOAD_MAX_WIDTH to $target scaled down.
- * Returns false (and writes nothing) when the image is small enough, is a GIF
- * (could be animated), or the server has no GD; the caller keeps the original.
+ * A warning when the nightly backup (bin/backup.php) has stopped working, or null.
+ * Its error mails go to a cPanel mailbox that nobody reads, so the admin says it.
  */
-function shrink_image(string $source, string $target, array $info): bool
+function backup_warning(string $dir): ?string
 {
-    [$width, $height, $type] = $info;
-    if ($width <= UPLOAD_MAX_WIDTH || $type === IMAGETYPE_GIF || !function_exists('imagecreatefromstring')) {
-        return false;
+    $newest = max([0, ...array_map('filemtime', glob("$dir/*.sql.gz"))]);
+    if ($newest > time() - 3 * 86400) {
+        return null;
     }
 
-    $image = imagecreatefromstring(file_get_contents($source));
-    if ($image === false) {
-        return false;
-    }
-    $scaled = imagescale($image, UPLOAD_MAX_WIDTH, (int) round($height * UPLOAD_MAX_WIDTH / $width));
-
-    return match ($type) {
-        IMAGETYPE_JPEG => imagejpeg($scaled, $target, 85),
-        IMAGETYPE_PNG  => imagepng($scaled, $target),
-        IMAGETYPE_WEBP => imagewebp($scaled, $target, 85),
-    };
+    return '自動備份已經停止' . ($newest ? '，最後一次是 ' . date('Y-m-d', $newest) : '') . '。請通知網站維護人員。';
 }
+
+// Anything unexpected (say, the database is down): log it and say so, instead of a blank page.
+set_exception_handler(function (Throwable $e): void {
+    error_log((string) $e);
+    http_response_code(500);
+    echo '<!DOCTYPE html><meta charset="utf-8"><title>網站後台</title><p>網站暫時出了點問題，請過幾分鐘再重新整理。</p>';
+});

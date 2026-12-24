@@ -38,7 +38,7 @@ A request for `/results/open` reaches `public/index.php` (via `.htaccess`), whic
 
 **Post news.** Use the admin at `/admin/` (it asks for the admin password). To put a photo in a post,
 click the image button in the editor toolbar and "瀏覽" to pick a file, or drag the photo into the
-text. It is saved to `public_html/uploads/<year>/<month>/` and shrunk to 1920px wide if larger.
+text. It is saved to `public_html/uploads/<year>/<month>/` after the browser scales it down to 1920px.
 Use this rather than cPanel's File Manager: a file put into `img/` by hand is overwritten if git has
 one with the same name.
 

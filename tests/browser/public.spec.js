@@ -28,6 +28,23 @@ for (const path of ['/', '/news', '/captains', '/members', '/results/open', '/ga
     });
 }
 
+test('pictures and styles that fail with 421 are loaded again', async ({ page }) => {
+    const seen = new Set();
+    await page.route(/\.(jpg|jpeg|png)|site\.css/i, (route) => {
+        const file = new URL(route.request().url()).pathname;
+        if (seen.has(file)) return route.continue();
+        seen.add(file);
+        return route.fulfill({ status: 421, contentType: 'text/html', body: '421 Misdirected Request' });
+    });
+    await page.goto('/coaches');
+    await expect.poll(() => page.evaluate(() => {
+        document.querySelectorAll('main img').forEach((i) => { i.loading = 'eager'; });
+        return [...document.querySelectorAll('main img')].filter((i) => !i.naturalWidth).length;
+    })).toBe(0);
+    expect(await page.locator('main img').count()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => [...document.styleSheets].some((s) => s.href && s.href.includes('site.css')))).toBe(true);
+});
+
 test('wrong addresses get the 404 page', async ({ request }) => {
     expect((await request.get('/no-such-page')).status()).toBe(404);
 });

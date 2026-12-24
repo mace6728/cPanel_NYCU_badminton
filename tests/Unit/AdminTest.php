@@ -55,4 +55,20 @@ final class AdminTest extends TestCase
         $this->assertFalse(csrf_valid('wrong'));
         $this->assertFalse(csrf_valid(null));
     }
+
+    public function testBackupWarning(): void
+    {
+        $dir = sys_get_temp_dir() . '/backup-test-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        $this->assertSame('自動備份已經停止。請通知網站維護人員。', backup_warning($dir));
+
+        touch("$dir/old.sql.gz", strtotime('2026-01-05'));
+        $this->assertStringContainsString('最後一次是 2026-01-05', backup_warning($dir));
+
+        touch("$dir/new.sql.gz");
+        $this->assertNull(backup_warning($dir));
+
+        array_map('unlink', glob("$dir/*"));
+        rmdir($dir);
+    }
 }

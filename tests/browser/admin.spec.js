@@ -1,6 +1,7 @@
 // The news admin, used the way the team manager uses it.
 const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 const PHOTO = path.join(__dirname, '../../public/img/index.jpg');
@@ -18,12 +19,12 @@ async function openEditor(page, address = '/admin/?new') {
 }
 
 /** Adds a photo with the image button, like a person would. */
-async function addPhoto(page) {
+async function addPhoto(page, photo = PHOTO) {
     await page.locator('.tox-tbtn[data-mce-name="image"]').click();
     const chooser = page.waitForEvent('filechooser');
     await page.locator('.tox-dialog .tox-browse-url').click();
-    await (await chooser).setFiles(PHOTO);
-    await expect(page.locator('.tox-dialog .tox-control-wrap input, .tox-dialog .tox-form__controls-h-stack input').first()).toHaveValue(/^\/uploads\//);
+    await (await chooser).setFiles(photo);
+    await expect(page.locator('.tox-dialog .tox-control-wrap input, .tox-dialog .tox-form__controls-h-stack input').first()).toHaveValue(/^\/uploads\//, { timeout: 15000 });
     await page.locator('.tox-dialog__footer .tox-button:not(.tox-button--secondary)').click();
 }
 
@@ -117,6 +118,40 @@ test('a failed save keeps the text, and a closed tab leaves a draft', async ({ p
     // Once saved, the draft is gone.
     await openEditor(page);
     await expect(page.locator('#draft-bar')).toBeHidden();
+});
+
+test('a big sideways phone photo is uploaded small and upright', async ({ page }) => {
+    // A 3.5 MB landscape photo, marked "turn 90 degrees" the way phones do it (EXIF orientation 6).
+    const photo = fs.readFileSync(path.join(__dirname, '../../public/img/players-ori.jpg'));
+    const exif = Buffer.from('ffe100224578696600004d4d002a00000008000101120003000000010006000000000000', 'hex');
+    await openEditor(page);
+    await addPhoto(page, { name: 'IMG_0001.jpg', mimeType: 'image/jpeg', buffer: Buffer.concat([photo.subarray(0, 2), exif, photo.subarray(2)]) });
+    const size = await page.frameLocator('.tox-edit-area__iframe').locator('img').evaluate(async (img) => {
+        await img.decode();
+        return [img.naturalWidth, img.naturalHeight];
+    });
+    expect(size[1]).toBe(1920);
+    expect(size[0]).toBeLessThan(1920);
+});
+
+test('saving still works after the session ended', async ({ page, context }) => {
+    const title = `久放測試 ${Date.now()}`;
+    const body = await openEditor(page);
+    await page.locator('#heading').fill(title);
+    await body.fill('寫了很久');
+    await context.clearCookies();
+    await addPhoto(page);
+    await context.clearCookies();
+    await save(page);
+    await expect(row(page, title)).toHaveCount(1);
+});
+
+test('photos that belong to another website are refused', async ({ page }) => {
+    await openEditor(page);
+    await page.locator('#heading').fill('外站照片');
+    await page.evaluate(() => window.tinymce.activeEditor.setContent('<p><img src="https://example.com/a.jpg"></p>'));
+    await save(page);
+    await expect(page.locator('#editor-message')).toContainText('別的網站');
 });
 
 test('mistakes are explained without leaving the page', async ({ page }) => {

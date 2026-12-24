@@ -2,6 +2,27 @@
 (function () {
     'use strict';
 
+    // ---- The school's proxy randomly fails about 1 request in 50 (error 421): ask again. ----
+    var retry = function (el) {
+        var attribute = el.tagName === 'LINK' ? 'href' : 'src';
+        if (!el[attribute]) return;
+        var url = new URL(el[attribute]);
+        var tries = Number(url.searchParams.get('try'));
+        if (url.origin !== location.origin || tries >= 4) return;
+        url.searchParams.set('try', tries + 1);
+        el[attribute] = url.href;
+    };
+    document.addEventListener('error', function (e) {
+        if (e.target.matches && e.target.matches('img, link[rel=stylesheet]')) retry(e.target);
+    }, true);
+    // Those that failed before this script ran.
+    document.querySelectorAll('img').forEach(function (img) {
+        if (img.complete && !img.naturalWidth) retry(img);
+    });
+    document.querySelectorAll('link[rel=stylesheet]').forEach(function (link) {
+        if (!link.sheet) retry(link);
+    });
+
     // ---- Menu: phone toggle, dropdowns, hide-on-scroll ----
     var navbar = document.getElementById('navbar');
     var toggle = navbar.querySelector('.nav-toggle');

@@ -7,6 +7,8 @@
  *   /admin/?edit=ID      editor for one post
  *   POST action=save|delete, then redirect back with a message
  *                        (with ajax=1, as admin.js saves: answer JSON {} or {"error": "..."})
+ *   The session ends after 24 idle minutes. admin.js then gets {"csrf": "..."}, a new
+ *   token to send again with; another site can't read that answer.
  *
  * Password protection comes from .htaccess in this folder; see app/lib/admin.php.
  */
@@ -25,6 +27,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int) ($_POST['id'] ?? 0);
     $back = './';
 
+    if (isset($_POST['ajax']) && !csrf_valid($_POST['csrf'] ?? null)) {
+        send_json(['csrf' => csrf_token()], 403);
+    }
     try {
         if (!csrf_valid($_POST['csrf'] ?? null)) {
             throw new RuntimeException('頁面已過期，請重新整理後再試一次');
@@ -48,21 +53,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $back = './';
         }
-    } catch (RuntimeException $e) {
-        flash('error', $e->getMessage());
-        $_SESSION['draft'] = $action === 'save' ? $_POST : null; // keep what was typed
-    } catch (PDOException $e) {
+    } catch (PDOException $e) { // before RuntimeException, its parent class
         error_log('admin: ' . $e->getMessage());
         flash('error', '資料庫錯誤，請稍後再試');
+        $_SESSION['draft'] = $action === 'save' ? $_POST : null; // keep what was typed
+    } catch (RuntimeException $e) {
+        flash('error', $e->getMessage());
         $_SESSION['draft'] = $action === 'save' ? $_POST : null;
     }
 
     if (isset($_POST['ajax'])) {
         $error = $_SESSION['flash']['type'] === 'error' ? take_flash()['message'] : null;
         unset($_SESSION['draft']); // the page still has what was typed
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($error === null ? (object) [] : ['error' => $error], JSON_UNESCAPED_UNICODE);
-        exit;
+        send_json($error === null ? [] : ['error' => $error]);
     }
     header("Location: $back", true, 303);
     exit;
@@ -94,6 +97,7 @@ if (isset($_GET['new']) || isset($_GET['edit'])) {
 } else {
     unset($_SESSION['draft']);
     $view['rows'] = $articles->list();
+    $view['warning'] = backup_warning(ROOT_DIR . '/backups/db');
     $page = 'list';
 }
 

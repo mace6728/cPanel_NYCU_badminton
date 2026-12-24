@@ -9,7 +9,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with: {php-version: '8.4', extensions: 'gd, pdo_sqlite, pdo_mysql, mbstring'}
       - run: composer install --no-progress
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
         working-directory: tests/browser
       - run: npm test
@@ -28,5 +28,5 @@ jobs:
         run: docker compose logs --tail 100
         working-directory: tests/browser
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: {name: screenshots, path: tests/browser/test-results}

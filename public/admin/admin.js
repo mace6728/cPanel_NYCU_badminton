@@ -52,22 +52,63 @@
 
         // The school's proxy answers some requests with "421" before they reach the site
         // (see README, "Admin editor"). Nothing was processed then, so asking again is safe.
+        // After a long pause the session is gone; the answer then holds a new token to use.
         var post = function (url, data, tries) {
             return fetch(url, { method: 'POST', body: data }).then(function (r) {
                 return r.status === 421 && tries > 1 ? post(url, data, tries - 1) : r.json();
+            }).then(function (json) {
+                if (!json.csrf || tries <= 1) return json;
+                form.elements.csrf.value = json.csrf;
+                data.set('csrf', json.csrf);
+                return post(url, data, tries - 1);
+            });
+        };
+
+        // Phone photos are far bigger than the page needs: scale them to 1920px (as JPEG).
+        // This also applies the photo's rotation. GIFs stay as they are; they may move.
+        var shrink = function (file) {
+            if (file.type === 'image/gif') return Promise.resolve(file);
+            return createImageBitmap(file).then(function (image) {
+                var scale = Math.min(1, 1920 / Math.max(image.width, image.height));
+                if (scale === 1 && file.size < 1000000) return file;
+                var canvas = document.createElement('canvas');
+                canvas.width = Math.round(image.width * scale);
+                canvas.height = Math.round(image.height * scale);
+                var context = canvas.getContext('2d');
+                context.fillStyle = '#fff'; // JPEG has no transparency
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, 0, 0, canvas.width, canvas.height);
+                return new Promise(function (done) { canvas.toBlob(done, 'image/jpeg', 0.85); });
+            }, function () {
+                throw new Error('無法讀取這張照片。請改用 JPG 或 PNG（iPhone 的 HEIC 照片要先轉成 JPG）');
             });
         };
 
         // Send an image to upload.php; the promise gives its URL.
         var upload = function (file, name) {
-            var data = new FormData();
-            data.append('csrf', form.elements.csrf.value);
-            data.append('file', file, name);
-            return post('upload.php', data, 6).then(function (json) {
+            return shrink(file).then(function (small) {
+                var data = new FormData();
+                data.append('csrf', form.elements.csrf.value);
+                data.append('file', small, name);
+                return post('upload.php', data, 6).catch(function () {
+                    throw new Error('照片上傳失敗，請檢查網路後再試一次');
+                });
+            }).then(function (json) {
                 if (!json.location) throw new Error(json.error);
                 return json.location;
-            }, function () {
-                throw new Error('照片上傳失敗，請檢查網路後再試一次');
+            });
+        };
+
+        // Photos that would be missing from the saved post, now or later.
+        var checkPhotos = function (html) {
+            new DOMParser().parseFromString(html, 'text/html').querySelectorAll('img').forEach(function (img) {
+                var src = img.getAttribute('src') || '';
+                if (/^(data|blob|file):/.test(src)) {
+                    throw new Error('有照片還沒上傳成功，請刪掉那張照片再放一次');
+                }
+                if (new URL(src, location.href).origin !== location.origin) {
+                    throw new Error('有照片是從別的網站貼過來的，以後可能會消失。請先存到電腦，再用圖片按鈕上傳');
+                }
             });
         };
 
@@ -110,10 +151,8 @@
             saveButton.disabled = true;
             say('儲存中…');
             Promise.resolve(editor && editor.uploadImages()).then(function () {
-                if (/<img[^>]+src="(data|blob):/.test(read().content)) {
-                    throw new Error('有照片還沒上傳成功，請刪掉那張照片再放一次');
-                }
                 keepDraft();
+                checkPhotos(read().content);
                 var data = new FormData(form);
                 data.append('ajax', '1');
                 return post('./', data, 6).catch(function () {

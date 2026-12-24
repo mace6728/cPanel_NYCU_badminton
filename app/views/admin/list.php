@@ -4,6 +4,10 @@
         <a class="btn btn-primary" href="./?new">＋ 發表新文章</a>
     </div>
 
+<?php if ($warning): ?>
+    <p class="flash flash-error"><?= e($warning) ?></p>
+<?php endif; ?>
+
     <div class="toolbar">
         <input type="search" id="search" placeholder="搜尋標題…" aria-label="搜尋標題">
         <div class="chips" id="chips">

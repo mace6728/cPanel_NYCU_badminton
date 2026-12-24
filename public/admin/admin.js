@@ -43,90 +43,139 @@
     // Editor view.
     var form = document.getElementById('editor-form');
     if (form) {
-        var dirty = false;
-        var submitting = false;
+        var message = document.getElementById('editor-message');
+        var saveButton = form.querySelector('[type=submit]');
+        var say = function (text) {
+            message.textContent = text;
+            message.hidden = !text;
+        };
 
         // The school's proxy answers some requests with "421" before they reach the site
         // (see README, "Admin editor"). Nothing was processed then, so asking again is safe.
-        var fetchRetry = function (url, options, tries) {
-            return fetch(url, options).then(function (r) {
-                return r.status === 421 && tries > 1 ? fetchRetry(url, options, tries - 1) : r;
+        var post = function (url, data, tries) {
+            return fetch(url, { method: 'POST', body: data }).then(function (r) {
+                return r.status === 421 && tries > 1 ? post(url, data, tries - 1) : r.json();
             });
         };
 
-        // Send an image to upload.php; calls done(url) or fail(message).
-        var csrf = document.querySelector('meta[name="csrf-token"]').content;
-        var upload = function (file, name, done, fail) {
+        // Send an image to upload.php; the promise gives its URL.
+        var upload = function (file, name) {
             var data = new FormData();
-            data.append('csrf', csrf);
+            data.append('csrf', form.elements.csrf.value);
             data.append('file', file, name);
-            fetchRetry('upload.php', { method: 'POST', body: data, credentials: 'same-origin' }, 5)
-                .then(function (r) { return r.json(); })
-                .then(function (json) { json.location ? done(json.location) : fail(json.error || '上傳失敗'); })
-                .catch(function () { fail('上傳失敗，請檢查網路後再試一次'); });
+            return post('upload.php', data, 6).then(function (json) {
+                if (!json.location) throw new Error(json.error);
+                return json.location;
+            }, function () {
+                throw new Error('照片上傳失敗，請檢查網路後再試一次');
+            });
         };
 
-        var editorOptions = {
-            selector: '#content',
-            language: 'zh_TW',
-            skin: false, // loaded below, with retries
-            content_css: '/tinymce/js/tinymce/skins/lightgray/content.min.css',
-            height: 460,
-            plugins: 'link lists image table code paste autolink fullscreen charmap media',
-            toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media table | code fullscreen',
-            relative_urls: false,
-            convert_urls: false,
-            image_dimensions: false,
-            // Images pasted or dragged into the text are uploaded too.
-            paste_data_images: true,
-            images_upload_handler: function (blobInfo, success, failure) {
-                upload(blobInfo.blob(), blobInfo.filename(), success, failure);
-            },
-            // The "browse" button in the image dialog: pick a photo, upload it, fill in its URL.
-            file_picker_types: 'image',
-            file_picker_callback: function (callback) {
-                var input = document.createElement('input');
-                input.type = 'file';
-                input.accept = 'image/*';
-                input.onchange = function () {
-                    var file = input.files[0];
-                    if (!file) return;
-                    upload(file, file.name, function (url) { callback(url, { alt: '' }); }, function (msg) { alert(msg); });
-                };
-                input.click();
-            },
-            setup: function (editor) {
-                editor.on('change keyup', function () { dirty = true; });
-            }
+        // ---- Draft: what is typed is kept in this browser until it is saved. ----
+        var fields = ['heading', 'date', 'category_id', 'content'];
+        var draftKey = 'draft-' + form.elements.id.value;
+        var editor = null;
+        var read = function () {
+            if (editor) editor.save(); // copies the editor's text into the form
+            var values = {};
+            fields.forEach(function (f) { values[f] = form.elements[f].value; });
+            return values;
+        };
+        var saved = JSON.stringify(read());
+        var isDirty = function () { return JSON.stringify(read()) !== saved; };
+        var keepDraft = function () {
+            try {
+                if (isDirty()) localStorage.setItem(draftKey, JSON.stringify(read()));
+            } catch (e) { /* storage full or turned off: no draft */ }
         };
 
-        // Add a <script> or <link> to the page, trying a few times.
-        var load = function (tag, url, tries, done, fail) {
-            var el = document.createElement(tag);
-            if (tag === 'link') el.rel = 'stylesheet';
-            el[tag === 'link' ? 'href' : 'src'] = url + (url.indexOf('?') < 0 ? '?' : '&') + 'try=' + tries;
-            el.onload = done;
-            el.onerror = function () { tries > 1 ? load(tag, url, tries - 1, done, fail) : fail(); };
-            document.head.appendChild(el);
-        };
+        var draft = JSON.parse(localStorage.getItem(draftKey) || 'null');
+        var draftBar = document.getElementById('draft-bar');
+        if (draft && JSON.stringify(draft) !== saved) draftBar.hidden = false;
+        document.getElementById('draft-restore').addEventListener('click', function () {
+            fields.forEach(function (f) { form.elements[f].value = draft[f]; });
+            if (editor) editor.setContent(draft.content);
+            draftBar.hidden = true;
+        });
+        document.getElementById('draft-discard').addEventListener('click', function () {
+            localStorage.removeItem(draftKey);
+            draftBar.hidden = true;
+        });
+        // Not while an older draft is still waiting for an answer: that would replace it.
+        setInterval(function () { if (draftBar.hidden) keepDraft(); }, 2000);
 
-        // Until the editor is ready, the plain text box stays usable.
-        window.tinyMCEPreInit = { base: '/tinymce/js/tinymce', suffix: '.min' };
-        var failed = function () { document.getElementById('editor-failed').hidden = false; };
-        load('link', '/tinymce/js/tinymce/skins/lightgray/skin.min.css', 5, function () {
-            load('script', form.dataset.editor, 5, function () { tinymce.init(editorOptions); }, failed);
-        }, failed);
-
-        form.addEventListener('input', function () { dirty = true; });
-        form.addEventListener('submit', function () {
-            submitting = true;
-            if (window.tinymce) tinymce.triggerSave();
+        // ---- Save without leaving the page, so a failure never loses the text. ----
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            saveButton.disabled = true;
+            say('儲存中…');
+            Promise.resolve(editor && editor.uploadImages()).then(function () {
+                if (/<img[^>]+src="(data|blob):/.test(read().content)) {
+                    throw new Error('有照片還沒上傳成功，請刪掉那張照片再放一次');
+                }
+                keepDraft();
+                var data = new FormData(form);
+                data.append('ajax', '1');
+                return post('./', data, 6).catch(function () {
+                    throw new Error('儲存失敗，內容還在這個頁面上。請檢查網路後再按一次儲存');
+                });
+            }).then(function (json) {
+                if (json.error) throw new Error(json.error);
+                localStorage.removeItem(draftKey);
+                saved = JSON.stringify(read());
+                location.href = './';
+            }).catch(function (error) {
+                say(error.message);
+                saveButton.disabled = false;
+            });
         });
         window.addEventListener('beforeunload', function (e) {
-            if (dirty && !submitting) {
-                e.preventDefault();
-                e.returnValue = '';
-            }
+            if (isDirty()) e.preventDefault();
         });
+
+        // ---- The text editor. Until it is ready, the plain text box stays usable. ----
+        var startEditor = function () {
+            tinymce.init({
+                selector: '#content',
+                license_key: 'gpl',
+                promotion: false,
+                language: 'zh-TW',
+                height: 520,
+                plugins: 'autolink charmap code fullscreen image link lists media table',
+                toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright | bullist numlist | link image media table | code fullscreen',
+                convert_urls: false,
+                image_dimensions: false,
+                // Images pasted or dragged into the text are uploaded too.
+                images_upload_handler: function (blobInfo) { return upload(blobInfo.blob(), blobInfo.filename()); },
+                // The "browse" button in the image dialog: pick a photo, upload it, fill in its URL.
+                file_picker_types: 'image',
+                file_picker_callback: function (callback) {
+                    var input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = 'image/*';
+                    input.onchange = function () {
+                        var file = input.files[0];
+                        if (!file) return;
+                        upload(file, file.name).then(function (url) { callback(url, { alt: '' }); }, function (error) { alert(error.message); });
+                    };
+                    input.click();
+                },
+                init_instance_callback: function (ed) {
+                    var untouched = !isDirty();
+                    editor = ed;
+                    if (untouched) saved = JSON.stringify(read()); // the editor tidies the HTML a little
+                }
+            });
+        };
+        var loadEditor = function (tries) {
+            var script = document.createElement('script');
+            script.src = form.dataset.editor + '&try=' + tries;
+            script.onload = startEditor;
+            script.onerror = function () {
+                tries > 1 ? loadEditor(tries - 1) : say('編輯器載入失敗，請重新整理頁面再試一次。');
+            };
+            document.head.appendChild(script);
+        };
+        loadEditor(6);
     }
 })();

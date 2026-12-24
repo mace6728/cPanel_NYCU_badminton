@@ -6,6 +6,7 @@
  *   /admin/?new          editor, blank
  *   /admin/?edit=ID      editor for one post
  *   POST action=save|delete, then redirect back with a message
+ *                        (with ajax=1, as admin.js saves: answer JSON {} or {"error": "..."})
  *
  * Password protection comes from .htaccess in this folder; see app/lib/admin.php.
  */
@@ -56,6 +57,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['draft'] = $action === 'save' ? $_POST : null;
     }
 
+    if (isset($_POST['ajax'])) {
+        $error = $_SESSION['flash']['type'] === 'error' ? take_flash()['message'] : null;
+        unset($_SESSION['draft']); // the page still has what was typed
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($error === null ? (object) [] : ['error' => $error], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     header("Location: $back", true, 303);
     exit;
 }

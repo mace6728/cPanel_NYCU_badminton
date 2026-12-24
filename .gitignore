@@ -9,3 +9,5 @@ composer.phar
 dev.sqlite
 /public/uploads/*
 !/public/uploads/.htaccess
+/tests/browser/node_modules/
+/tests/browser/test-results/

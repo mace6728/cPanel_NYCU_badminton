@@ -1,5 +1,6 @@
 -- Target schema for a fresh database. Existing databases: see database/migrations/.
 -- Requires MySQL 5.7+ / MariaDB 10.2+.
+SET NAMES utf8mb4;
 
 CREATE TABLE `category` (
   `id`   TINYINT UNSIGNED NOT NULL AUTO_INCREMENT,

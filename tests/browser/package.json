@@ -1,0 +1,6 @@
+{
+    "private": true,
+    "description": "Browser tests; see README, \"Tests\"",
+    "scripts": {"test": "docker compose up -d --build --wait && playwright test"},
+    "devDependencies": {"@playwright/test": "1.66.1"}
+}

@@ -1,0 +1,19 @@
+# The site at https://localhost:8443 (admin: tester / tester), for the browser tests.
+services:
+  web:
+    build: .
+    ports: ["127.0.0.1:8443:443"]
+    volumes:
+      - ../..:/home/badadmin/repositories/cPanel_NYCU_badminton:ro
+      # 1.7 GB of photos: shown in place, so the test deploy has nothing to copy.
+      - ../../public/img:/home/badadmin/public_html/img
+    depends_on:
+      db: {condition: service_healthy}
+  db:
+    image: mysql:5.7
+    platform: linux/amd64
+    command: --character-set-server=utf8mb4
+    environment: {MYSQL_DATABASE: badadmin_users, MYSQL_USER: badadmin_admin, MYSQL_PASSWORD: test, MYSQL_ROOT_PASSWORD: test}
+    volumes: ["../../database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro"]
+    tmpfs: /var/lib/mysql
+    healthcheck: {test: "mysql -h127.0.0.1 -ubadadmin_admin -ptest badadmin_users -e 'SELECT 1 FROM article LIMIT 1'", interval: 2s, retries: 60}

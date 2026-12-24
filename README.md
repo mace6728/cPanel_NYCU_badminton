@@ -24,10 +24,11 @@ public/                 the web root (public_html on the server)
   admin/                news admin (password-protected by .htaccess)
   img/                  site images and the photo albums (one folder per album)
   uploads/              images uploaded from the admin (never in git, so back them up)
-  tinymce/              the admin's text editor
+  editor/               the admin's text editor (built by bin/build-editor.sh)
 database/               schema.sql (fresh install) and migrations/ (run by hand)
-bin/                    command-line tools: gallery.php, dev-db.php
+bin/                    command-line tools: gallery.php, dev-db.php, backup.php, build-editor.sh
 tests/Unit/             PHPUnit tests
+tests/browser/          tests that use the site in a real browser
 ```
 
 A request for `/results/open` reaches `public/index.php` (via `.htaccess`), which looks the path up in
@@ -100,7 +101,14 @@ composer serve
 Then open http://127.0.0.1:8000 (the admin is at /admin/, without a password locally).
 `composer serve` runs `DB_DSN=sqlite:$PWD/dev.sqlite php -S 127.0.0.1:8000 -t public public/index.php`.
 
-Tests: `composer test`.
+## Tests
+
+- `composer test`: quick PHPUnit tests.
+- `cd tests/browser && npm install && npm test`: opens the pages and writes posts with photos in Google
+  Chrome, against a copy of the live server (Apache, MySQL and `.cpanel.yml`, in Docker). The server
+  stays up at https://localhost:8443 (admin: tester / tester); stop it with `docker compose down`.
+
+GitHub runs both on every push. **Deploy only when the commit has a green tick.**
 
 ## Deployment
 
@@ -114,11 +122,14 @@ A deploy **never deletes files** on the server; it only adds and updates them. S
 file from git, also delete it on the server with cPanel's File Manager. This matters most for `.php`
 files under `public/`, which would otherwise keep running.
 
-**Admin editor.** TinyMCE, loaded by `public/admin/admin.js` as one file
-(`public/tinymce/js/tinymce/editor.bundle.js`; its first lines say how to add a plugin). One file with
-retries, because the school's proxy randomly answers requests with "421 Misdirected Request", and one
-missing plugin stops the editor from appearing. After changing anything here, open `/admin/?new` in a
-browser and check that the text box shows; the unit tests don't cover it.
+**Admin editor.** TinyMCE, joined into one file, `public/editor/editor.js`. To update it or change its
+plugins, use `bin/build-editor.sh`. `public/admin/admin.js` loads it, keeps drafts in the browser, and
+repeats requests that get "421 Misdirected Request", which the school's proxy randomly answers.
+
+**Backups.** A cPanel cron job runs `bin/backup.php` every night. It saves the database and every photo
+that isn't in git to `/home/badadmin/backups/`; the file's header explains what is kept. That is the same
+server, so download the folder (File Manager > Compress > Download) every semester and keep it elsewhere.
+To restore: import a `db/*.sql.gz` in phpMyAdmin, and copy `files/` back into `public_html/`.
 
 **Database password.** `config/db.local.php` holds it (copy `config/db.local.php.example`). It is
 gitignored and the deploy never touches it; on the server it must be at
